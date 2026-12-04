@@ -26,8 +26,8 @@ pub fn open(comptime F: type, gpa: std.mem.Allocator, io: std.Io, ctx: *const cu
     _ = try @import("cuda_modelopt_threads.zig").configured(); // TF_FLASHNEXT_LOAD_THREADS, refused before any load
     const checked = try config.read(gpa, io, dir);
     const mode = checked.mode;
-    if (cuda.kernels.flashnext_qwen4_35b and (o.drafts or o.tp != 1 or o.vision != null or o.slide or captured != null)) {
-        std.log.err("flashnext: the Qwen4 35B CUDA build requires --no-drafts and serves text on one GPU", .{});
+    if (cuda.kernels.flashnext_qwen4_35b and (o.drafts or o.tp != 1 or o.slide or captured != null)) {
+        std.log.err("flashnext: the Qwen4 35B CUDA build requires --no-drafts and serves on one GPU", .{});
         return error.FlashNextQwen4PlainOnly;
     }
     if (cuda.kernels.flashnext_qwen4_35b and mode != .modelopt) {
