@@ -490,6 +490,11 @@ below; these are estimates for planning a port, not results.
     The default is off and its `cap / 2`, 256-row plan is unchanged. Host checks cover cache bytes, poisoned outputs and
     scratch plans at one- and five-stream capacities; device byte-equality, memory and timing qualification remain required.
 
+    The Qwen4-35B-A3B RadixArk NVFP4 checkpoint stores its embedded MTP experts in BF16. On SM120, a prototype
+    ran depth-two MTP through the existing Flash Next rounds with four 32K lanes and a 1 GiB prefix cache. Aggregate
+    decode rose from 455.2 to 679.6 tok/s. All 12 concurrent greedy token hashes matched plain and solo, and the
+    prompt cache reused 5,253 of 5,258 tokens. [Four-stream measurements](https://github.com/ashhart/TensorFold/issues/6281#issuecomment-7419207132)
+
 16. **DFlash and DFlash2 drafters.** An external block drafter reads the target's hidden taps and drafts a block (or a
     tree) a step. It needs a trained drafter for each target; see [training a drafter](recipes/training-a-drafter.md).
     Qwen27 Metal retains its target-verified long-copy tail for an eligible lone greedy request at the M5

@@ -1,4 +1,4 @@
-//! The MoE pass's native experts: NVFP4 or block-FP8 pairs (whole experts a rank at --tp), shared on rank 0, rank sum.
+//! The MoE pass's native experts: routed pairs, shared on rank 0, and rank sum.
 const cuda = @import("cuda");
 const wt = @import("cuda_prompt_wt.zig");
 const mixed = @import("cuda_mixed_experts.zig");
@@ -65,6 +65,15 @@ pub fn run(self: anytype, native: *const mixed.Owned, n: usize, pairs: usize, pl
             try nvfp4_tile.run(self.k, pt, self.stream, .down_f32, .{ .x = s.moe_act, .stride = owned.width }, owned.view(), plan, s.y, items, skip);
         },
         .fp8g => try fp8(self.k, self.stream, s.picks, s.mixed, owned.view(), plan, pairs, n, s.y, s.moe_act, s.slots),
+        .bf16 => {
+            const k = if (self.k.bf16) |*b| b else return error.UnsupportedQuantization;
+            const prompt = nvfp4_tile.size(self.k, n) != 16;
+            const tile = if (prompt) cuda.experts.promptTile(.bf16) else 16;
+            try self.k.router.route(self.stream, picks, pairs, e, tile, plan);
+            const items = cuda.grouped.maxItems(pairs, e, tile);
+            try k.run(self.stream, prompt, .up, .{ .x = s.mixed, .stride = dims, .slots = s.slots }, owned.view(), plan, s.moe_act, items, skip);
+            try k.run(self.stream, prompt, .down_f32, .{ .x = s.moe_act, .stride = owned.width }, owned.view(), plan, s.y, items, skip);
+        },
         else => return error.UnsupportedQuantization,
     }
     if (side != null) try shared.join(self, side, native, n) else try @import("cuda_shared_split.zig").run(self, native, n);
